@@ -1,0 +1,106 @@
+version: "3.9"
+
+# ─── MCP Server Docker Containers ────────────────────────────────
+# Each MCP server runs with supergateway to expose SSE endpoints.
+# Usage:
+#   docker-compose up -d
+#   (Then start NCC normally with start.bat)
+#
+# The project folder is mounted into builder & planner containers.
+# Change PROJECT_FOLDER in .env or set it before starting:
+#   PROJECT_FOLDER=D:\UdemyProjects\Galaxy docker-compose up -d
+
+x-supergateway: &supergateway-base
+  environment:
+    - NODE_OPTIONS=--experimental-vm-modules
+
+services:
+  # ── Orchestrator tools ──────────────────────────────────
+  mcp-sequential-thinking:
+    image: node:22-slim
+    working_dir: /app
+    command: >
+      sh -c "npm init -y > /dev/null 2>&1 &&
+             npm install --save supergateway @modelcontextprotocol/server-sequential-thinking > /dev/null 2>&1 &&
+             npx supergateway --port 8000 --stdio 'node node_modules/@modelcontextprotocol/server-sequential-thinking/dist/index.js'"
+    ports:
+      - "8010:8000"
+    restart: unless-stopped
+
+  # ── Researcher tools ────────────────────────────────────
+  mcp-fetch:
+    image: node:22-slim
+    working_dir: /app
+    command: >
+      sh -c "npm init -y > /dev/null 2>&1 &&
+             npm install --save supergateway mcp-server-fetch-typescript > /dev/null 2>&1 &&
+             npx supergateway --port 8000 --stdio 'npx mcp-server-fetch-typescript'"
+    ports:
+      - "8011:8000"
+    restart: unless-stopped
+
+  # ── Builder tools ───────────────────────────────────────
+  mcp-filesystem:
+    image: node:22-slim
+    working_dir: /app
+    volumes:
+      - "${PROJECT_FOLDER:-.}:/workspace"
+    command: >
+      sh -c "npm init -y > /dev/null 2>&1 &&
+             npm install --save supergateway @modelcontextprotocol/server-filesystem > /dev/null 2>&1 &&
+             npx supergateway --port 8000 --stdio 'node node_modules/@modelcontextprotocol/server-filesystem/dist/index.js /workspace'"
+    ports:
+      - "8012:8000"
+    restart: unless-stopped
+
+  mcp-git:
+    image: node:22-slim
+    working_dir: /app
+    volumes:
+      - "${PROJECT_FOLDER:-.}:/workspace"
+    command: >
+      sh -c "apt-get update > /dev/null 2>&1 && apt-get install -y git > /dev/null 2>&1 &&
+             npm init -y > /dev/null 2>&1 &&
+             npm install --save supergateway mcp-git > /dev/null 2>&1 &&
+             npx supergateway --port 8000 --stdio 'npx mcp-git'"
+    ports:
+      - "8013:8000"
+    restart: unless-stopped
+
+  # ── Tester tools ────────────────────────────────────────
+  mcp-playwright:
+    image: node:22-slim
+    working_dir: /app
+    shm_size: '512m'
+    command: >
+      sh -c "npx -y playwright install --with-deps chromium > /dev/null 2>&1 &&
+             npm init -y > /dev/null 2>&1 &&
+             npm install --save supergateway @playwright/mcp > /dev/null 2>&1 &&
+             npx supergateway --port 8000 --stdio 'npx @playwright/mcp --headless'"
+    ports:
+      - "8014:8000"
+    restart: unless-stopped
+
+  # ── Planner tools ───────────────────────────────────────
+  mcp-memory:
+    image: node:22-slim
+    working_dir: /app
+    volumes:
+      - mcp-memory-data:/data
+    command: >
+      sh -c "npm init -y > /dev/null 2>&1 &&
+             npm install --save supergateway @modelcontextprotocol/server-memory > /dev/null 2>&1 &&
+             MEMORY_FILE_PATH=/data/planner-memory.json npx supergateway --port 8000 --stdio 'node node_modules/@modelcontextprotocol/server-memory/dist/index.js'"
+    ports:
+      - "8015:8000"
+    restart: unless-stopped
+
+  # ── SearXNG (already exists, included for completeness) ─
+  searxng:
+    image: searxng/searxng:latest
+    ports:
+      - "8888:8080"
+    restart: unless-stopped
+
+volumes:
+  mcp-memory-data:

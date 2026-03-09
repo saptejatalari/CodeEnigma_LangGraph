@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NCC — Nested Claude Code</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #111118;
+      --bg-tertiary: #16161f;
+      --bg-card: #1a1a25;
+      --bg-elevated: #1e1e2a;
+      --bg-hover: #22223a;
+      --border: #2a2a3e;
+      --border-light: #35355a;
+      --text-primary: #eeeef0;
+      --text-secondary: #9898b0;
+      --text-tertiary: #6a6a85;
+      --accent: #6c5ce7;
+      --accent-light: #a29bfe;
+      --accent-dim: rgba(108, 92, 231, 0.12);
+      --green: #00d68f;
+      --green-dim: rgba(0, 214, 143, 0.12);
+      --red: #ff6b6b;
+      --red-dim: rgba(255, 107, 107, 0.12);
+      --orange: #ffa726;
+      --orange-dim: rgba(255, 167, 38, 0.12);
+      --blue: #42a5f5;
+      --blue-dim: rgba(66, 165, 245, 0.12);
+      --yellow: #ffee58;
+      --yellow-dim: rgba(255, 238, 88, 0.12);
+      --purple: #ab47bc;
+      --purple-dim: rgba(171, 71, 188, 0.12);
+      --cyan: #26c6da;
+      --cyan-dim: rgba(38, 198, 218, 0.12);
+      --radius: 10px;
+      --radius-lg: 14px;
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 24px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(108, 92, 231, 0.35)
+    }
+
+    .logo h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.3px
+    }
+
+    .logo .subtitle {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 400
+    }
+
+    .header-badges {
+      display: flex;
+      gap: 6px;
+      margin-left: 4px
+    }
+
+    .tech-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--accent-dim);
+      color: var(--accent-light);
+      letter-spacing: 0.3px
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-left: auto
+    }
+
+    .status-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border)
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    .status-dot.idle {
+      background: var(--text-tertiary)
+    }
+
+    .status-dot.running {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(0, 214, 143, 0.5);
+      animation: pulse 1.5s infinite
+    }
+
+    .status-dot.stopping {
+      background: var(--orange)
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.4
+      }
+    }
+
+    .iter-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--blue-dim);
+      color: var(--blue);
+      display: none
+    }
+
+    .iter-badge.visible {
+      display: inline-flex
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 24px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap
+    }
+
+    .goal-wrap {
+      flex: 1;
+      min-width: 280px
+    }
+
+    .goal-input {
+      width: 100%;
+      padding: 10px 16px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: var(--font);
+      outline: none;
+      transition: border-color .2s
+    }
+
+    .goal-input:focus {
+      border-color: var(--accent)
+    }
+
+    .goal-input::placeholder {
+      color: var(--text-tertiary)
+    }
+
+    .folder-input {
+      width: 200px;
+      padding: 10px 12px 10px 34px;
+      background: var(--bg-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236a6a85'%3E%3Cpath d='M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z'/%3E%3C/svg%3E") 10px center/15px no-repeat;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-family: var(--mono);
+      outline: none;
+      transition: border-color .2s
+    }
+
+    .folder-input:focus {
+      border-color: var(--accent)
+    }
+
+    .folder-input::placeholder {
+      color: var(--text-tertiary);
+      font-family: var(--font)
+    }
+
+    .ctrl-select {
+      padding: 10px 12px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-family: var(--font);
+      cursor: pointer;
+      outline: none
+    }
+
+    .ctrl-select:focus {
+      border-color: var(--accent)
+    }
+
+    .btn {
+      padding: 10px 22px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .btn-start {
+      background: var(--green);
+      color: #000
+    }
+
+    .btn-start:hover {
+      background: #00c080;
+      box-shadow: 0 2px 12px rgba(0, 214, 143, 0.3)
+    }
+
+    .btn-start:disabled {
+      background: var(--bg-hover);
+      color: var(--text-tertiary);
+      cursor: not-allowed;
+      box-shadow: none
+    }
+
+    .btn-stop {
+      background: var(--red);
+      color: #fff
+    }
+
+    .btn-stop:hover {
+      background: #e05555;
+      box-shadow: 0 2px 12px rgba(255, 107, 107, 0.3)
+    }
+
+    .btn-stop:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      box-shadow: none
+    }
+
+    .tool-mode {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius)
+    }
+
+    .tool-mode label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 5px 10px;
+      border-radius: 6px;
+      transition: all .15s
+    }
+
+    .tool-mode input[type=radio] {
+      display: none
+    }
+
+    .tool-mode input[type=radio]:checked+span {
+      color: var(--accent-light)
+    }
+
+    .tool-mode label:has(input:checked) {
+      background: var(--accent-dim);
+      color: var(--accent-light)
+    }
+
+    .pipeline {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 24px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0
+    }
+
+    .pipe-node {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      transition: all .3s
+    }
+
+    .pipe-node .pipe-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-tertiary);
+      transition: all .3s
+    }
+
+    .pipe-node.active {
+      border-color: var(--accent);
+      background: var(--accent-dim)
+    }
+
+    .pipe-node.active .pipe-dot {
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(108, 92, 231, 0.6)
+    }
+
+    .pipe-node.done {
+      border-color: var(--green);
+      background: var(--green-dim)
+    }
+
+    .pipe-node.done .pipe-dot {
+      background: var(--green)
+    }
+
+    .pipe-node.error {
+      border-color: var(--red);
+      background: var(--red-dim)
+    }
+
+    .pipe-arrow {
+      color: var(--text-tertiary);
+      font-size: 16px
+    }
+
+    .tab-bar {
+      display: flex;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      padding: 0 24px
+    }
+
+    .tab {
+      padding: 12px 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      color: var(--text-tertiary);
+      border-bottom: 2px solid transparent;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .tab:hover {
+      color: var(--text-secondary)
+    }
+
+    .tab.active {
+      color: var(--accent-light);
+      border-bottom-color: var(--accent)
+    }
+
+    .tab .count {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: var(--accent-dim);
+      color: var(--accent-light);
+      min-width: 20px;
+      text-align: center
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      overflow: hidden
+    }
+
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden
+    }
+
+    .panel-header {
+      padding: 10px 20px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-tertiary);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-secondary);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    .log-entry {
+      padding: 8px 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      word-break: break-word;
+      display: flex;
+      gap: 10px;
+      transition: background .15s
+    }
+
+    .log-entry:hover {
+      background: var(--bg-hover)
+    }
+
+    .log-entry .time {
+      color: var(--text-tertiary);
+      flex-shrink: 0;
+      font-size: 11px;
+      min-width: 72px
+    }
+
+    .log-entry .msg {
+      flex: 1
+    }
+
+    .log-entry.start .msg {
+      color: var(--green)
+    }
+
+    .log-entry.spawn .msg {
+      color: var(--blue)
+    }
+
+    .log-entry.error .msg {
+      color: var(--red)
+    }
+
+    .log-entry.stop .msg {
+      color: var(--orange)
+    }
+
+    .log-entry.complete .msg {
+      color: var(--green)
+    }
+
+    .log-entry.tool .msg {
+      color: var(--cyan)
+    }
+
+    .log-entry.thinking {
+      background: var(--accent-dim);
+      border-left: 3px solid var(--accent);
+      padding-left: 14px;
+      white-space: pre-wrap;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .log-entry.thinking .agent-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--accent-light);
+      letter-spacing: 0.5px
+    }
+
+    .log-entry.thinking .think-text {
+      color: var(--text-secondary);
+      font-size: 11px
+    }
+
+    .agent-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 10px;
+      overflow: hidden;
+      transition: border-color .3s, box-shadow .3s
+    }
+
+    .agent-card:hover {
+      border-color: var(--border-light)
+    }
+
+    .agent-card.running {
+      border-color: rgba(108, 92, 231, 0.3);
+      box-shadow: 0 0 20px rgba(108, 92, 231, 0.05)
+    }
+
+    .agent-card-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: background .15s
+    }
+
+    .agent-card-head:hover {
+      background: var(--bg-hover)
+    }
+
+    .agent-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      flex-shrink: 0;
+      transition: transform .2s
+    }
+
+    .agent-card:hover .agent-icon {
+      transform: scale(1.05)
+    }
+
+    .agent-icon.orchestrator {
+      background: var(--purple-dim);
+      color: var(--purple)
+    }
+
+    .agent-icon.researcher {
+      background: var(--blue-dim);
+      color: var(--blue)
+    }
+
+    .agent-icon.builder {
+      background: var(--green-dim);
+      color: var(--green)
+    }
+
+    .agent-icon.tester {
+      background: var(--yellow-dim);
+      color: var(--yellow)
+    }
+
+    .agent-icon.planner {
+      background: var(--orange-dim);
+      color: var(--orange)
+    }
+
+    .agent-info {
+      flex: 1;
+      min-width: 0
+    }
+
+    .agent-name {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.2px
+    }
+
+    .agent-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      flex-wrap: wrap
+    }
+
+    .model-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      font-family: var(--mono)
+    }
+
+    .tool-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--cyan-dim);
+      color: var(--cyan)
+    }
+
+    .status-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .status-tag.running {
+      background: var(--accent-dim);
+      color: var(--accent-light)
+    }
+
+    .status-tag.completed {
+      background: var(--green-dim);
+      color: var(--green)
+    }
+
+    .status-tag.failed {
+      background: var(--red-dim);
+      color: var(--red)
+    }
+
+    .status-tag.idle {
+      background: var(--bg-tertiary);
+      color: var(--text-tertiary)
+    }
+
+    .think-anim {
+      display: inline-flex;
+      gap: 3px;
+      margin-left: 4px
+    }
+
+    .think-anim span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      animation: bounce 1.2s infinite
+    }
+
+    .think-anim span:nth-child(2) {
+      animation-delay: 0.15s
+    }
+
+    .think-anim span:nth-child(3) {
+      animation-delay: 0.3s
+    }
+
+    @keyframes bounce {
+
+      0%,
+      80%,
+      100% {
+        transform: scale(0)
+      }
+
+      40% {
+        transform: scale(1)
+      }
+    }
+
+    .agent-card-body {
+      display: none;
+      padding: 0 16px 14px
+    }
+
+    .agent-card.expanded .agent-card-body {
+      display: block
+    }
+
+    .agent-output {
+      background: var(--bg-primary);
+      border-radius: 8px;
+      padding: 12px;
+      max-height: 350px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      border: 1px solid var(--border)
+    }
+
+    .agent-output:empty::before {
+      content: 'Waiting for output...';
+      color: var(--text-tertiary);
+      font-style: italic
+    }
+
+    .tool-call-entry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      margin: 4px 0;
+      border-radius: 6px;
+      background: var(--cyan-dim);
+      font-size: 11px;
+      font-family: var(--mono)
+    }
+
+    .tool-call-entry .tool-icon {
+      color: var(--cyan);
+      font-weight: 700
+    }
+
+    .tool-call-entry .tool-name {
+      color: var(--cyan);
+      font-weight: 600
+    }
+
+    .tool-call-entry .tool-status {
+      margin-left: auto;
+      font-size: 10px
+    }
+
+    .config-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 8px;
+      padding: 14px 16px
+    }
+
+    .config-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px
+    }
+
+    .config-row:last-child {
+      margin-bottom: 0
+    }
+
+    .config-row label {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      width: 70px;
+      flex-shrink: 0
+    }
+
+    .config-row select {
+      flex: 1
+    }
+
+    .config-tools {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap
+    }
+
+    .add-btn {
+      width: 100%;
+      padding: 12px;
+      background: transparent;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+      color: var(--text-tertiary);
+      font-size: 13px;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all .2s;
+      font-weight: 500
+    }
+
+    .add-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent)
+    }
+
+    .rm-btn {
+      margin-left: auto;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--red);
+      border-radius: 6px;
+      padding: 3px 10px;
+      cursor: pointer;
+      font-size: 11px;
+      font-family: var(--font);
+      transition: all .15s
+    }
+
+    .rm-btn:hover {
+      background: var(--red-dim);
+      border-color: var(--red)
+    }
+
+    .process-logs {
+      display: flex;
+      flex-direction: column;
+      height: 100%
+    }
+
+    .log-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 10px 16px;
+      flex-wrap: wrap;
+      flex-shrink: 0
+    }
+
+    .log-tab {
+      padding: 5px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      color: var(--text-tertiary);
+      cursor: pointer;
+      transition: all .15s;
+      font-family: var(--font)
+    }
+
+    .log-tab.active {
+      background: var(--accent-dim);
+      color: var(--accent-light);
+      border-color: var(--accent)
+    }
+
+    .log-tab:hover:not(.active) {
+      color: var(--text-secondary)
+    }
+
+    .log-output {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      background: var(--bg-primary);
+      margin: 0 12px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border)
+    }
+
+    .plan-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 12px
+    }
+
+    .plan-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--accent-light)
+    }
+
+    .plan-text {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 12px
+    }
+
+    .plan-tasks {
+      display: flex;
+      flex-direction: column;
+      gap: 6px
+    }
+
+    .plan-task {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--bg-tertiary);
+      font-size: 12px
+    }
+
+    .plan-task .task-agent {
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      min-width: 72px;
+      text-align: center
+    }
+
+    .plan-task .task-text {
+      flex: 1;
+      color: var(--text-secondary)
+    }
+
+    .plan-task .task-check {
+      font-size: 14px
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 8px
+    }
+
+    .empty-state .empty-icon {
+      font-size: 36px;
+      opacity: 0.3
+    }
+
+    .empty-state .empty-text {
+      color: var(--text-tertiary);
+      font-size: 13px
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-tertiary)
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">N</div>
+      <div>
+        <h1>NCC</h1>
+        <div class="subtitle">Nested Claude Code</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="tech-pill">LangGraph</span>
+      <span class="tech-pill">Ollama</span>
+      <span class="tech-pill">MCP</span>
+    </div>
+    <div class="header-right">
+      <div class="status-chip">
+        <span class="status-dot idle" id="statusDot"></span>
+        <span id="statusLabel">Idle</span>
+      </div>
+      <span class="iter-badge" id="iterBadge"></span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="goal-wrap">
+      <input type="text" class="goal-input" id="goalInput" placeholder="Describe your goal..." autocomplete="off">
+    </div>
+    <input type="text" class="folder-input" id="projectFolder" placeholder="Project folder..."
+      title="Working directory for Builder/Planner filesystem MCP tools">
+    <select class="ctrl-select" id="defaultModel" title="Default model for all agents">
+      <option value="auto">Auto-detect</option>
+    </select>
+    <select class="ctrl-select" id="iterSelect" title="Refinement iterations">
+      <option value="0">0 Iterations</option>
+      <option value="1">1 Iteration</option>
+      <option value="2">2 Iterations</option>
+      <option value="3">3 Iterations</option>
+      <option value="5">5 Iterations</option>
+    </select>
+    <div class="tool-mode" title="MCP tool loading mode">
+      <label><input type="radio" name="toolMode" value="npx" checked><span>⚡ npx</span></label>
+      <label><input type="radio" name="toolMode" value="docker"><span>🐳 Docker</span></label>
+    </div>
+    <button class="btn btn-start" id="startBtn">Start</button>
+    <button class="btn btn-stop" id="stopBtn" disabled>Stop</button>
+  </div>
+
+  <div class="pipeline" id="pipeline">
+    <div class="pipe-node" data-agent="orchestrator"><span class="pipe-dot"></span>Orchestrator</div>
+    <span class="pipe-arrow">\u2192</span>
+    <div class="pipe-node" data-agent="researcher"><span class="pipe-dot"></span>Researcher</div>
+    <span class="pipe-arrow">\u2192</span>
+    <div class="pipe-node" data-agent="builder"><span class="pipe-dot"></span>Builder</div>
+    <span class="pipe-arrow">\u2192</span>
+    <div class="pipe-node" data-agent="tester"><span class="pipe-dot"></span>Tester</div>
+    <span class="pipe-arrow">\u2192</span>
+    <div class="pipe-node" data-agent="planner"><span class="pipe-dot"></span>Planner</div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" data-tab="activity">Activity <span class="count" id="activityCount">0</span></div>
+    <div class="tab" data-tab="agents">Agents <span class="count" id="agentsCount">5</span></div>
+    <div class="tab" data-tab="logs">Logs</div>
+  </div>
+
+  <div class="main">
+    <div class="panel" id="activityPanel">
+      <div class="panel-header">
+        <span>Activity Feed</span>
+        <button
+          style="background:transparent;border:1px solid var(--border);color:var(--text-tertiary);border-radius:6px;padding:3px 10px;font-size:10px;cursor:pointer;font-family:var(--font)"
+          id="clearBtn">Clear</button>
+      </div>
+      <div class="panel-body" id="activityBody"></div>
+    </div>
+    <div class="panel hidden" id="agentsPanel">
+      <div class="panel-header"><span>Agent Configuration</span></div>
+      <div class="panel-body" id="agentsBody"></div>
+    </div>
+    <div class="panel hidden" id="logsPanel">
+      <div class="panel-header"><span>Process Logs</span></div>
+      <div class="panel-body" style="padding:0">
+        <div class="process-logs">
+          <div class="log-tabs" id="logTabs"></div>
+          <div class="log-output" id="logOutput">No logs yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var sessionState = 'idle', agentsMap = {}, activityCount = 0, terminalConfigs = [],
+      evtSource = null, selectedLogTab = 'server', modelOptions = null,
+      thinkingBlocks = {}, currentPlan = null;
+
+    var ROLES = {
+      orchestrator: { letter: 'O', tools: ['sequential-thinking'] },
+      researcher: { letter: 'R', tools: ['fetch', 'searxng'] },
+      builder: { letter: 'B', tools: ['filesystem', 'git'] },
+      tester: { letter: 'T', tools: ['playwright'] },
+      planner: { letter: 'P', tools: ['memory', 'filesystem'] }
+    };
+    var ROLE_NAMES = ['orchestrator', 'researcher', 'builder', 'tester', 'planner'];
+    var ROLE_LABELS = { orchestrator: 'Orchestrator', researcher: 'Researcher', builder: 'Builder', tester: 'Tester', planner: 'Planner' };
+
+    function clearChildren(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+    function makeEmptyState(text) {
+      var div = document.createElement('div'); div.className = 'empty-state';
+      var ico = document.createElement('div'); ico.className = 'empty-icon'; ico.textContent = '\u25C8';
+      var txt = document.createElement('div'); txt.className = 'empty-text'; txt.textContent = text;
+      div.appendChild(ico); div.appendChild(txt); return div;
+    }
+
+    function makeThinkAnim() {
+      var anim = document.createElement('span'); anim.className = 'think-anim';
+      for (var i = 0; i < 3; i++) { var s = document.createElement('span'); anim.appendChild(s); }
+      return anim;
+    }
+
+    async function init() {
+      await loadModels(); initDefaultTerminals(); renderTerminalConfigs(); connectSSE(); pollProcessLogs();
+      document.getElementById('startBtn').addEventListener('click', startSession);
+      document.getElementById('stopBtn').addEventListener('click', stopSession);
+      document.getElementById('clearBtn').addEventListener('click', clearActivity);
+      document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(this.dataset.tab); }); });
+      document.getElementById('goalInput').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) startSession(); });
+      var ab = document.getElementById('activityBody'); ab.appendChild(makeEmptyState('Enter a goal and click Start to begin'));
+    }
+
+    async function loadModels() {
+      try { var res = await fetch('/api/models'); modelOptions = await res.json(); }
+      catch (e) { modelOptions = { ollama: [] }; }
+      populateModelSelect(document.getElementById('defaultModel'), true);
+    }
+
+    function populateModelSelect(sel, includeAuto) {
+      clearChildren(sel);
+      if (includeAuto) { var opt = document.createElement('option'); opt.value = 'auto'; opt.textContent = 'Auto-detect'; sel.appendChild(opt); }
+      if (modelOptions.ollama && modelOptions.ollama.length) {
+        var grp = document.createElement('optgroup'); grp.label = 'Ollama (Local)';
+        modelOptions.ollama.forEach(function (m) { var o = document.createElement('option'); o.value = m.id; o.textContent = m.name; grp.appendChild(o); });
+        sel.appendChild(grp);
+      }
+    }
+
+    function initDefaultTerminals() {
+      var defModel = 'auto';
+      if (modelOptions && modelOptions.ollama && modelOptions.ollama.length) defModel = modelOptions.ollama[0].id;
+      terminalConfigs = ROLE_NAMES.map(function (r) { return { role: r, model: defModel }; });
+    }
+
+    function connectSSE() {
+      if (evtSource) evtSource.close();
+      evtSource = new EventSource('/events');
+      evtSource.addEventListener('session', function (e) { sessionState = JSON.parse(e.data).state; updateSessionUI(); });
+      evtSource.addEventListener('activity', function (e) { appendActivity(JSON.parse(e.data)); });
+      evtSource.addEventListener('agent-status', function (e) {
+        var d = JSON.parse(e.data); if (!agentsMap[d.agent]) agentsMap[d.agent] = {};
+        Object.assign(agentsMap[d.agent], d); agentsMap[d.agent].name = d.agent;
+        renderAgentCards(); updatePipeline(d.agent, d.status);
+      });
+      evtSource.addEventListener('agent-output', function (e) { var d = JSON.parse(e.data); appendAgentOutput(d.agent, d.stream, d.text); });
+      evtSource.addEventListener('llm-token', function (e) { var d = JSON.parse(e.data); appendThinkingToken(d.agent, d.token); });
+      evtSource.addEventListener('llm-thinking', function (e) { var d = JSON.parse(e.data); handleThinkingStatus(d.agent, d.status); });
+      evtSource.addEventListener('iteration', function (e) { var d = JSON.parse(e.data); updateIteration(d.current, d.max, d.status); });
+      evtSource.addEventListener('plan', function (e) { var d = JSON.parse(e.data); showPlan(d.plan, d.tasks); });
+      evtSource.addEventListener('tool-call', function (e) { var d = JSON.parse(e.data); handleToolCall(d); });
+      evtSource.onerror = function () { setTimeout(connectSSE, 3000); };
+    }
+
+    function updateSessionUI() {
+      document.getElementById('statusDot').className = 'status-dot ' + sessionState;
+      document.getElementById('statusLabel').textContent = sessionState.charAt(0).toUpperCase() + sessionState.slice(1);
+      document.getElementById('startBtn').disabled = sessionState === 'running';
+      document.getElementById('stopBtn').disabled = sessionState !== 'running';
+      if (sessionState === 'running') switchTab('activity');
+      if (sessionState === 'idle') { renderTerminalConfigs(); document.getElementById('iterBadge').classList.remove('visible'); resetPipeline(); }
+    }
+
+    function updateIteration(current, max, status) {
+      var badge = document.getElementById('iterBadge'); badge.classList.add('visible');
+      var label = 'Iter ' + current; if (max > 0) label += '/' + max; if (status) label += ' \u2014 ' + status;
+      badge.textContent = label;
+    }
+
+    function updatePipeline(agent, status) {
+      var node = document.querySelector('.pipe-node[data-agent="' + agent + '"]'); if (!node) return;
+      node.classList.remove('active', 'done', 'error');
+      if (status === 'running') node.classList.add('active');
+      else if (status === 'completed') node.classList.add('done');
+      else if (status === 'failed') node.classList.add('error');
+    }
+    function resetPipeline() { document.querySelectorAll('.pipe-node').forEach(function (n) { n.classList.remove('active', 'done', 'error'); }); }
+
+    function appendActivity(entry) {
+      var body = document.getElementById('activityBody');
+      var empty = body.querySelector('.empty-state'); if (empty) empty.remove();
+      var div = document.createElement('div'); div.className = 'log-entry ' + (entry.type || 'info');
+      var time = document.createElement('span'); time.className = 'time'; time.textContent = new Date(entry.timestamp).toLocaleTimeString();
+      var msg = document.createElement('span'); msg.className = 'msg'; msg.textContent = entry.message;
+      div.appendChild(time); div.appendChild(msg); body.appendChild(div); body.scrollTop = body.scrollHeight;
+      activityCount++; document.getElementById('activityCount').textContent = String(activityCount);
+    }
+
+    function clearActivity() {
+      var body = document.getElementById('activityBody'); clearChildren(body);
+      activityCount = 0; document.getElementById('activityCount').textContent = '0';
+    }
+
+    function showPlan(planText, tasks) {
+      if (!planText && !tasks) return; currentPlan = { plan: planText, tasks: tasks };
+      var body = document.getElementById('activityBody');
+      var card = document.createElement('div'); card.className = 'plan-card';
+      var title = document.createElement('div'); title.className = 'plan-title'; title.textContent = 'Orchestrator Plan'; card.appendChild(title);
+      if (planText) { var txt = document.createElement('div'); txt.className = 'plan-text'; txt.textContent = planText; card.appendChild(txt); }
+      if (tasks && tasks.length) {
+        var list = document.createElement('div'); list.className = 'plan-tasks';
+        tasks.forEach(function (t) {
+          var row = document.createElement('div'); row.className = 'plan-task';
+          var agent = document.createElement('span'); agent.className = 'task-agent'; agent.textContent = t.agent;
+          var text = document.createElement('span'); text.className = 'task-text'; text.textContent = t.task;
+          var check = document.createElement('span'); check.className = 'task-check';
+          check.textContent = t.status === 'completed' ? '\u2713' : t.status === 'pending' ? '\u25CB' : '\u25CC';
+          row.appendChild(agent); row.appendChild(text); row.appendChild(check); list.appendChild(row);
+        });
+        card.appendChild(list);
+      }
+      body.appendChild(card); body.scrollTop = body.scrollHeight;
+    }
+
+    function handleToolCall(data) {
+      var el = document.getElementById('agent-output-' + data.agent); if (!el) return;
+      var entry = document.createElement('div'); entry.className = 'tool-call-entry';
+      var icon = document.createElement('span'); icon.className = 'tool-icon'; icon.textContent = data.status === 'started' ? '\u26A1' : '\u2713';
+      var name = document.createElement('span'); name.className = 'tool-name'; name.textContent = data.tool;
+      var status = document.createElement('span'); status.className = 'tool-status'; status.textContent = data.status;
+      status.style.color = data.status === 'completed' ? 'var(--green)' : 'var(--cyan)';
+      entry.appendChild(icon); entry.appendChild(name); entry.appendChild(status); el.appendChild(entry); el.scrollTop = el.scrollHeight;
+    }
+
+    function renderAgentCards() {
+      if (sessionState !== 'running') return;
+      var body = document.getElementById('agentsBody'); var names = Object.keys(agentsMap);
+      document.getElementById('agentsCount').textContent = String(names.length || terminalConfigs.length);
+      var prevOutputs = {};
+      names.forEach(function (n) { var el = document.getElementById('agent-output-' + n); if (el) prevOutputs[n] = el.cloneNode(true); });
+      clearChildren(body);
+      if (!names.length) { body.appendChild(makeEmptyState('Waiting for agents to start...')); return; }
+      names.forEach(function (name) {
+        var a = agentsMap[name], role = a.role || 'orchestrator', roleInfo = ROLES[role] || { letter: '?', tools: [] };
+        var card = document.createElement('div'); card.className = 'agent-card' + (a.status === 'running' ? ' running' : '');
+        var head = document.createElement('div'); head.className = 'agent-card-head';
+        head.addEventListener('click', function () { card.classList.toggle('expanded'); });
+        var icon = document.createElement('div'); icon.className = 'agent-icon ' + role; icon.textContent = roleInfo.letter;
+        var info = document.createElement('div'); info.className = 'agent-info';
+        var nameEl = document.createElement('div'); nameEl.className = 'agent-name'; nameEl.textContent = ROLE_LABELS[role] || name;
+        var meta = document.createElement('div'); meta.className = 'agent-meta';
+        var modelPill = document.createElement('span'); modelPill.className = 'model-pill'; modelPill.textContent = a.model || '?'; meta.appendChild(modelPill);
+        (a.mcpTools || []).forEach(function (t) { var pill = document.createElement('span'); pill.className = 'tool-pill'; pill.textContent = t; meta.appendChild(pill); });
+        info.appendChild(nameEl); info.appendChild(meta);
+        var tag = document.createElement('span'); tag.className = 'status-tag ' + (a.status || 'idle'); tag.textContent = a.status || 'idle';
+        if (a.status === 'running') { var anim = makeThinkAnim(); anim.id = 'think-anim-' + name; tag.appendChild(anim); }
+        head.appendChild(icon); head.appendChild(info); head.appendChild(tag); card.appendChild(head);
+        var cardBody = document.createElement('div'); cardBody.className = 'agent-card-body';
+        var output = prevOutputs[name] || document.createElement('div'); output.className = 'agent-output'; output.id = 'agent-output-' + name;
+        cardBody.appendChild(output); card.appendChild(cardBody); body.appendChild(card);
+      });
+    }
+
+    function appendAgentOutput(agent, stream, text) {
+      var el = document.getElementById('agent-output-' + agent); if (!el) return;
+      var span = document.createElement('span'); if (stream === 'stderr') span.style.color = 'var(--red)';
+      span.textContent = text; el.appendChild(span); el.scrollTop = el.scrollHeight;
+      var card = el.closest('.agent-card'); if (card) card.classList.add('expanded');
+    }
+
+    function appendThinkingToken(agent, token) {
+      if (!thinkingBlocks[agent]) {
+        var body = document.getElementById('activityBody');
+        var empty = body.querySelector('.empty-state'); if (empty) empty.remove();
+        var div = document.createElement('div'); div.className = 'log-entry thinking';
+        var tag = document.createElement('span'); tag.className = 'agent-tag'; tag.textContent = ROLE_LABELS[agent] || agent;
+        var txt = document.createElement('span'); txt.className = 'think-text';
+        div.appendChild(tag); div.appendChild(txt); body.appendChild(div);
+        thinkingBlocks[agent] = { el: div, textEl: txt };
+      }
+      thinkingBlocks[agent].textEl.textContent += token;
+      document.getElementById('activityBody').scrollTop = document.getElementById('activityBody').scrollHeight;
+      var agentEl = document.getElementById('agent-output-' + agent);
+      if (agentEl) {
+        var stream = agentEl.querySelector('.thinking-stream');
+        if (!stream) { stream = document.createElement('span'); stream.className = 'thinking-stream'; stream.style.color = 'var(--text-tertiary)'; agentEl.appendChild(stream); }
+        stream.textContent += token; agentEl.scrollTop = agentEl.scrollHeight;
+      }
+    }
+
+    function handleThinkingStatus(agent, status) {
+      if (status === 'started') {
+        thinkingBlocks[agent] = null;
+        var anim = document.getElementById('think-anim-' + agent); if (anim) anim.style.display = 'inline-flex';
+        document.querySelectorAll('.agent-card').forEach(function (card) {
+          var nameEl = card.querySelector('.agent-name');
+          if (nameEl && nameEl.textContent === (ROLE_LABELS[agent] || agent)) card.classList.add('expanded');
+        });
+      } else if (status === 'done') {
+        thinkingBlocks[agent] = null;
+        var anim = document.getElementById('think-anim-' + agent); if (anim) anim.style.display = 'none';
+        var agentEl = document.getElementById('agent-output-' + agent);
+        if (agentEl) { var stream = agentEl.querySelector('.thinking-stream'); if (stream) stream.remove(); }
+      }
+    }
+
+    function renderTerminalConfigs() {
+      if (sessionState === 'running') return;
+      var body = document.getElementById('agentsBody'); clearChildren(body);
+      terminalConfigs.forEach(function (tc, i) {
+        var card = document.createElement('div'); card.className = 'config-card';
+        var row1 = document.createElement('div'); row1.className = 'config-row';
+        var lbl1 = document.createElement('label'); lbl1.textContent = 'Role';
+        var roleSel = document.createElement('select'); roleSel.className = 'ctrl-select'; roleSel.style.flex = '1';
+        ROLE_NAMES.forEach(function (r) { var o = document.createElement('option'); o.value = r; o.textContent = ROLE_LABELS[r]; if (r === tc.role) o.selected = true; roleSel.appendChild(o); });
+        roleSel.addEventListener('change', function () { terminalConfigs[i].role = this.value; renderTerminalConfigs(); });
+        row1.appendChild(lbl1); row1.appendChild(roleSel); card.appendChild(row1);
+
+        var row2 = document.createElement('div'); row2.className = 'config-row';
+        var lbl2 = document.createElement('label'); lbl2.textContent = 'Model';
+        var modelSel = document.createElement('select'); modelSel.className = 'ctrl-select'; modelSel.style.flex = '1';
+        populateModelSelect(modelSel, false); modelSel.value = tc.model;
+        modelSel.addEventListener('change', function () { terminalConfigs[i].model = this.value; });
+        row2.appendChild(lbl2); row2.appendChild(modelSel); card.appendChild(row2);
+
+        var row3 = document.createElement('div'); row3.className = 'config-row';
+        var lbl3 = document.createElement('label'); lbl3.textContent = 'MCP Tools';
+        var toolsDiv = document.createElement('div'); toolsDiv.className = 'config-tools';
+        var tools = (ROLES[tc.role] || { tools: [] }).tools;
+        if (!tools.length) { var none = document.createElement('span'); none.textContent = 'none'; none.style.cssText = 'font-size:12px;color:var(--text-tertiary)'; toolsDiv.appendChild(none); }
+        else tools.forEach(function (t) { var pill = document.createElement('span'); pill.className = 'tool-pill'; pill.textContent = t; toolsDiv.appendChild(pill); });
+        row3.appendChild(lbl3); row3.appendChild(toolsDiv);
+        if (i > 0) {
+          var rm = document.createElement('button'); rm.className = 'rm-btn'; rm.textContent = 'Remove';
+          rm.addEventListener('click', function (e) { e.stopPropagation(); terminalConfigs.splice(i, 1); renderTerminalConfigs(); });
+          row3.appendChild(rm);
+        }
+        card.appendChild(row3); body.appendChild(card);
+      });
+      var addBtn = document.createElement('button'); addBtn.className = 'add-btn';
+      addBtn.textContent = '+ Add Agent (' + terminalConfigs.length + '/6)';
+      addBtn.addEventListener('click', function () {
+        if (terminalConfigs.length >= 6) return;
+        var used = terminalConfigs.map(function (t) { return t.role; });
+        var avail = ROLE_NAMES.filter(function (r) { return used.indexOf(r) === -1; });
+        var defModel = modelOptions && modelOptions.ollama.length ? modelOptions.ollama[0].id : 'auto';
+        terminalConfigs.push({ role: avail[0] || 'orchestrator', model: defModel }); renderTerminalConfigs();
+      });
+      body.appendChild(addBtn);
+      document.getElementById('agentsCount').textContent = String(terminalConfigs.length);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
+      document.getElementById('activityPanel').classList.toggle('hidden', tab !== 'activity');
+      document.getElementById('agentsPanel').classList.toggle('hidden', tab !== 'agents');
+      document.getElementById('logsPanel').classList.toggle('hidden', tab !== 'logs');
+      if (tab === 'logs') refreshProcessLogs();
+    }
+
+    async function refreshProcessLogs() {
+      try {
+        var res = await fetch('/api/process-logs'); var data = await res.json();
+        var tabsEl = document.getElementById('logTabs'); clearChildren(tabsEl);
+        var names = Object.keys(data);
+        names.forEach(function (n) {
+          var tab = document.createElement('div'); tab.className = 'log-tab' + (n === selectedLogTab ? ' active' : '');
+          tab.textContent = n; tab.addEventListener('click', function () { selectedLogTab = n; refreshProcessLogs(); });
+          tabsEl.appendChild(tab);
+        });
+        var content = document.getElementById('logOutput');
+        if (data[selectedLogTab]) { content.textContent = data[selectedLogTab].join('\n'); content.scrollTop = content.scrollHeight; }
+        else if (names.length) { selectedLogTab = names[0]; content.textContent = data[names[0]].join('\n'); }
+        else { content.textContent = 'No logs yet.'; }
+      } catch (e) { }
+    }
+
+    function pollProcessLogs() { setInterval(function () { if (!document.getElementById('logsPanel').classList.contains('hidden')) refreshProcessLogs(); }, 3000); }
+
+    async function startSession() {
+      var goal = document.getElementById('goalInput').value.trim();
+      if (!goal) { document.getElementById('goalInput').focus(); return; }
+      var defaultModel = document.getElementById('defaultModel').value;
+      var iterations = parseInt(document.getElementById('iterSelect').value);
+      var projectFolder = document.getElementById('projectFolder').value.trim();
+      var toolMode = document.querySelector('input[name="toolMode"]:checked').value;
+      var agents = terminalConfigs.map(function (tc) {
+        var m = (defaultModel !== 'auto') ? defaultModel : tc.model;
+        return { role: tc.role, model: m };
+      });
+      agentsMap = {}; thinkingBlocks = {}; currentPlan = null; resetPipeline();
+      try {
+        var res = await fetch('/api/start', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ goal: goal, agents: agents, iterations: iterations, project_folder: projectFolder, tool_mode: toolMode })
+        });
+        var data = await res.json(); if (data.error) alert('Error: ' + data.error);
+      } catch (err) { alert('Failed: ' + err.message); }
+    }
+
+    async function stopSession() {
+      try { await fetch('/api/stop', { method: 'POST' }); } catch (err) { alert('Failed: ' + err.message); }
+    }
+
+    init();
+  </script>
+</body>
+
+</html>
