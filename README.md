@@ -1,4 +1,4 @@
-# NCC — Nested Claude Code (LangGraph Edition)
+# Code Enigma — LangGraph Multi-Agent Orchestrator
 
 A multi-agent orchestrator that uses **LangGraph**, **Ollama**, **MCP tools**, and **Sequential Thinking** to coordinate specialized AI agents for software development tasks.
 
@@ -25,14 +25,12 @@ Fetch  FS    PW    Mem
 - Python 3.10+
 - Ollama (with at least one model pulled)
 - Node.js 18+ (for MCP server processes)
-- Docker (optional, for SearXNG meta-search)
-- Windows Terminal (optional, for terminal pane mode)
+- Docker (optional, for SearXNG meta-search and containerized MCP servers)
 
 ## Quick Start
 
 ```bash
 # 1. Install
-cd D:\UdemyProjects\NCC
 pip install -e .
 
 # 2. Start Ollama (if not running)
@@ -54,7 +52,7 @@ python -m ncc.main
 - **Web Dashboard** — Real-time SSE-streamed activity, agent cards, process logs
 - **Per-Agent Model Selection** — Choose different Ollama models per agent
 - **Iteration Support** — Review and refine results across multiple passes
-- **Dual Mode** — Headless (in-process LangGraph) or Terminal Panes (visible wt.exe)
+- **Dual Tool Mode** — npx (local stdio) or Docker SSE (containerized MCP servers)
 
 ## Agent Roles & MCP Tools
 
@@ -73,7 +71,19 @@ The web dashboard at `http://localhost:3456` provides:
 - **Activity Log** — Real-time event stream showing agent actions
 - **Agents Tab** — Configure agents pre-launch, monitor during execution
 - **Process Logs** — Per-agent log viewer with auto-refresh
-- **Controls** — Goal input, model selector, iterations, launch mode toggle
+- **Controls** — Goal input, model selector, iterations, tool mode toggle
+
+## Docker Mode
+
+For containerized MCP servers:
+
+```bash
+# Start all MCP server containers
+docker-compose up -d
+
+# Then launch the dashboard and select "Docker" mode in the UI
+python -m ncc.main
+```
 
 ## SearXNG (Optional)
 
@@ -105,5 +115,8 @@ This starts SearXNG on port 8888 with Google, Bing, DuckDuckGo, Wikipedia, GitHu
 
 ### Node.js (npx at runtime)
 - @modelcontextprotocol/server-sequential-thinking
-- @anthropic-ai/fetch-mcp, @anthropic-ai/filesystem-mcp, @anthropic-ai/memory-mcp
-- @anthropic-ai/playwright-mcp, mcp-searxng, mcp-git
+- @modelcontextprotocol/server-filesystem
+- @modelcontextprotocol/server-memory
+- @playwright/mcp
+- mcp-server-fetch-typescript
+- mcp-searxng, mcp-git

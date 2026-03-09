@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI):
     for d in [LOGS_DIR, TASKS_DIR, MESSAGES_DIR, MEMORY_DIR, PROJECTS_DIR]:
         d.mkdir(parents=True, exist_ok=True)
 
-    logger.info("NCC server starting up")
+    logger.info("Code Enigma server starting up")
 
     # Optionally preload MCP tools at startup for faster first session
     # (commented out to avoid slow startup if MCP servers aren't ready)
@@ -36,13 +36,13 @@ async def lifespan(app: FastAPI):
     # Shutdown: cleanup MCP connections
     from ncc.graph.tools import cleanup_all
     await cleanup_all()
-    logger.info("NCC server shut down")
+    logger.info("Code Enigma server shut down")
 
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     app = FastAPI(
-        title="NCC — Nested Claude Code",
+        title="Code Enigma",
         description="LangGraph multi-agent orchestrator with Ollama + MCP",
         version="0.1.0",
         lifespan=lifespan,

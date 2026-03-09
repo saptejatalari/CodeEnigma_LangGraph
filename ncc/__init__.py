@@ -1,1 +1,1 @@
-"""NCC — Nested Claude Code: LangGraph multi-agent orchestrator."""
+"""Code Enigma — LangGraph multi-agent orchestrator."""

@@ -1,4 +1,4 @@
-"""NCC entry point — starts the FastAPI server with uvicorn."""
+"""Code Enigma entry point — starts the FastAPI server with uvicorn."""
 
 import logging
 import uvicorn
@@ -11,7 +11,7 @@ def main():
         format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
     )
 
-    print(f"\n  NCC — Nested Claude Code (LangGraph Edition)")
+    print(f"\n  Code Enigma — LangGraph Multi-Agent Orchestrator")
     print(f"  http://localhost:{PORT}\n")
 
     uvicorn.run(

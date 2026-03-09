@@ -1,4 +1,4 @@
-"""REST API endpoints for the NCC dashboard."""
+"""REST API endpoints for the Code Enigma dashboard."""
 
 from __future__ import annotations
 

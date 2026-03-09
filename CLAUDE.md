@@ -1,4 +1,4 @@
-# NCC — Nested Claude Code (LangGraph Edition)
+# Code Enigma (LangGraph Edition)
 
 ## Overview
 Multi-agent orchestrator using **LangGraph + Ollama + MCP + Sequential Thinking**.
@@ -64,8 +64,6 @@ ncc/
     routes.py     — REST API endpoints
     sse.py        — SSE broadcasting
   agents/*.md     — System prompts per role
-  terminal/
-    launcher.py   — Windows Terminal pane mode
 ```
 
 ## Rules
